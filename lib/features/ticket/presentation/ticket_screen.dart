@@ -31,15 +31,21 @@ class TicketScreen extends ConsumerStatefulWidget {
 
 class _TicketScreenState extends ConsumerState<TicketScreen> {
   late final TextEditingController _qtyController;
+  var _seeded = false;
 
   @override
   void initState() {
     super.initState();
     _qtyController = TextEditingController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(ticketFormProvider(widget.symbol).notifier).state =
-          TicketFormState(side: widget.initialSide, quantityText: '');
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_seeded) return;
+    _seeded = true;
+    ref.read(ticketFormProvider(widget.symbol).notifier).state =
+        TicketFormState(side: widget.initialSide, quantityText: '');
   }
 
   @override
