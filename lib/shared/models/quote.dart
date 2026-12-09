@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../core/utils/decimal_utils.dart';
 import 'enums.dart';
 
 /// Live market quote for a single symbol.
@@ -34,8 +35,10 @@ class Quote extends Equatable {
     final change = ltp - previousClose;
     final changePercent = previousClose == Decimal.zero
         ? Decimal.zero
-        : ((change / previousClose) * Decimal.fromInt(100))
-              .toDecimal(scaleOnInfinitePrecision: 10);
+        : roundHalfUp(
+            (change / previousClose).toDecimal(scaleOnInfinitePrecision: 20) *
+                Decimal.fromInt(100),
+          );
     return Quote(
       symbol: symbol,
       ltp: ltp,
