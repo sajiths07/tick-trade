@@ -7,6 +7,7 @@ import 'features/debug/presentation/feed_settings_sheet.dart';
 import 'features/holdings/presentation/holdings_screen.dart';
 import 'features/market/presentation/market_screen.dart';
 import 'features/orders/presentation/orders_screen.dart';
+import 'features/shell/shell_tab_provider.dart';
 import 'features/wallet/providers/wallet_providers.dart';
 import 'features/watchlist/presentation/watchlist_screen.dart';
 import 'services/market_feed/quote_providers.dart';
@@ -41,17 +42,16 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  int _index = 0;
-
   static const _titles = ['Market', 'Watchlists', 'Holdings', 'Orders'];
 
   @override
   Widget build(BuildContext context) {
+    final index = ref.watch(shellTabIndexProvider);
     final wallet = ref.watch(walletBalanceProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: Text(_titles[index]),
         actions: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -77,7 +77,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         ],
       ),
       body: IndexedStack(
-        index: _index,
+        index: index,
         children: const [
           MarketScreen(),
           WatchlistScreen(),
@@ -86,8 +86,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) {
+          ref.read(shellTabIndexProvider.notifier).state = i;
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.show_chart),

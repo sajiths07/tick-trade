@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../shell/shell_tab_provider.dart';
 import '../providers/holdings_providers.dart';
 import '../providers/holdings_view_providers.dart';
 import 'holding_row.dart';
@@ -31,11 +32,7 @@ class HoldingsScreen extends ConsumerWidget {
             icon: Icons.account_balance_wallet_outlined,
             actionLabel: 'Go to Market',
             onAction: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Switch to the Market tab to place a buy order'),
-                ),
-              );
+              ref.read(shellTabIndexProvider.notifier).state = 0;
             },
           );
         }

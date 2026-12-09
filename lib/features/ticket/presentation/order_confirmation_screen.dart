@@ -1,17 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/money_format.dart';
 import '../../../shared/models/enums.dart';
+import '../../shell/shell_tab_provider.dart';
 import '../domain/order_executor.dart';
 
 /// Post-trade confirmation with Done / View holdings actions.
-class OrderConfirmationScreen extends StatelessWidget {
+class OrderConfirmationScreen extends ConsumerWidget {
   const OrderConfirmationScreen({super.key, required this.result});
 
   final OrderExecutionResult result;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final order = result.order;
     return Scaffold(
       appBar: AppBar(title: const Text('Order filled')),
@@ -48,13 +50,8 @@ class OrderConfirmationScreen extends StatelessWidget {
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () {
+                ref.read(shellTabIndexProvider.notifier).state = 2;
                 Navigator.of(context).popUntil((r) => r.isFirst);
-                // User lands on shell; Holdings is tab index 2 — hint via snackbar.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Open the Holdings tab to view your portfolio'),
-                  ),
-                );
               },
               child: const Text('View holdings'),
             ),
