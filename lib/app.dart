@@ -1,17 +1,114 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Root MaterialApp for TickTrade. Shell and theme arrive in later phases.
-class TickTradeApp extends StatelessWidget {
+import 'core/theme/app_theme.dart';
+import 'core/utils/money_format.dart';
+import 'features/debug/presentation/feed_settings_sheet.dart';
+import 'features/holdings/presentation/holdings_screen.dart';
+import 'features/market/presentation/market_screen.dart';
+import 'features/orders/presentation/orders_screen.dart';
+import 'features/wallet/providers/wallet_providers.dart';
+import 'features/watchlist/presentation/watchlist_screen.dart';
+import 'services/market_feed/quote_providers.dart';
+
+/// Root MaterialApp for TickTrade.
+class TickTradeApp extends ConsumerWidget {
   const TickTradeApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Keep feed rate binder alive for the app lifetime.
+    ref.watch(tickRateBinderProvider);
+    ref.watch(marketFeedProvider);
+
     return MaterialApp(
       title: 'TickTrade',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        appBar: AppBar(title: const Text('TickTrade')),
-        body: const Center(child: Text('TickTrade')),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
+      home: const AppShell(),
+    );
+  }
+}
+
+/// Bottom-navigation shell with wallet balance in the app bar.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  int _index = 0;
+
+  static const _titles = ['Market', 'Watchlists', 'Holdings', 'Orders'];
+
+  @override
+  Widget build(BuildContext context) {
+    final wallet = ref.watch(walletBalanceProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_titles[_index]),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(
+              child: Semantics(
+                label: 'Wallet balance',
+                child: Text(
+                  wallet.when(
+                    data: formatInr,
+                    loading: () => '…',
+                    error: (_, __) => '—',
+                  ),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Feed settings',
+            icon: const Icon(Icons.speed),
+            onPressed: () => showFeedSettingsSheet(context),
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: const [
+          MarketScreen(),
+          WatchlistScreen(),
+          HoldingsScreen(),
+          OrdersScreen(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.show_chart),
+            label: 'Market',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.star_outline),
+            selectedIcon: Icon(Icons.star),
+            label: 'Watchlists',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet),
+            label: 'Holdings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Orders',
+          ),
+        ],
       ),
     );
   }
