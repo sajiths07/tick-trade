@@ -37,15 +37,12 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   void initState() {
     super.initState();
     _qtyController = TextEditingController();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_seeded) return;
-    _seeded = true;
-    ref.read(ticketFormProvider(widget.symbol).notifier).state =
-        TicketFormState(side: widget.initialSide, quantityText: '');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _seeded) return;
+      _seeded = true;
+      ref.read(ticketFormProvider(widget.symbol).notifier).state =
+          TicketFormState(side: widget.initialSide, quantityText: '');
+    });
   }
 
   @override
