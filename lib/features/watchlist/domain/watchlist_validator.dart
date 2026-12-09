@@ -17,8 +17,8 @@ class WatchlistValidator {
       throw const ValidationFailure('Name cannot be empty');
     }
     if (name.length > kWatchlistNameMaxLength) {
-      throw ValidationFailure(
-        'Name must be at most $kWatchlistNameMaxLength characters',
+      throw const ValidationFailure(
+        'Name must be at most 32 characters',
       );
     }
     final duplicate = existing.any(

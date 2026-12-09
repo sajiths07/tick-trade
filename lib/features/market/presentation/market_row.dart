@@ -1,0 +1,24 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../shared/navigation/app_routes.dart';
+import '../../../shared/widgets/price_cell.dart';
+
+/// Single market list row with stable [ValueKey] on the symbol.
+class MarketRow extends StatelessWidget {
+  const MarketRow({super.key, required this.symbol});
+
+  final String symbol;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => openTicket(context, symbol: symbol),
+          child: PriceCell(symbol: symbol),
+        ),
+      ),
+    );
+  }
+}

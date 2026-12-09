@@ -62,7 +62,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   wallet.when(
                     data: formatInr,
                     loading: () => '…',
-                    error: (_, __) => '—',
+                    error: (error, stackTrace) => '—',
                   ),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
