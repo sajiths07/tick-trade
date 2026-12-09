@@ -20,7 +20,7 @@ typedef Clock = DateTime Function();
 class MarketFeed {
   MarketFeed({
     List<Stock>? stocks,
-    double this._ticksPerSecondPerStock = defaultTicksPerSecondPerStock,
+    this._ticksPerSecondPerStock = defaultTicksPerSecondPerStock,
     this.clock = DateTime.now,
     Random? random,
     this.flushInterval = feedFlushInterval,
