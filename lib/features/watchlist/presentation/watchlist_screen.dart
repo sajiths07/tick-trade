@@ -132,10 +132,13 @@ class _WatchlistBody extends ConsumerWidget {
       children: [
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () => showStockPicker(context, ref, watchlist),
-            icon: const Icon(Icons.add),
-            label: const Text('Add stocks'),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: () => showStockPicker(context, ref, watchlist),
+              icon: const Icon(Icons.add),
+              label: const Text('Add stocks'),
+            ),
           ),
         ),
         Expanded(
@@ -175,37 +178,76 @@ class _WatchlistRow extends ConsumerWidget {
   final int index;
   final String watchlistId;
 
+  Future<void> _removeWithConfirm(BuildContext context) async {
+    final confirmed = await confirmRemoveStock(context, symbol: symbol);
+    if (!confirmed || !context.mounted) return;
+    await _removeAndOfferUndo(context);
+  }
+
+  Future<void> _removeAndOfferUndo(BuildContext context) async {
+    // Capture container BEFORE the row is disposed by the list update.
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    await container
+        .read(watchlistsProvider.notifier)
+        .removeSymbol(watchlistId, symbol);
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Removed $symbol'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            container.read(watchlistsProvider.notifier).addSymbols(
+              watchlistId,
+              [symbol],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Capture before dismissible/remove disposes this row (Undo must not use ref).
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+
     return RepaintBoundary(
       child: Dismissible(
         key: ValueKey('dismiss-$symbol'),
         direction: DismissDirection.endToStart,
+        confirmDismiss: (_) => confirmRemoveStock(context, symbol: symbol),
         background: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 16),
           color: Theme.of(context).colorScheme.errorContainer,
           child: const Icon(Icons.delete_outline),
         ),
-        onDismissed: (_) async {
-          await ref
-              .read(watchlistsProvider.notifier)
-              .removeSymbol(watchlistId, symbol);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Removed $symbol'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () {
-                  ref.read(watchlistsProvider.notifier).addSymbols(
-                    watchlistId,
-                    [symbol],
-                  );
-                },
+        onDismissed: (_) {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            await container
+                .read(watchlistsProvider.notifier)
+                .removeSymbol(watchlistId, symbol);
+            messenger.hideCurrentSnackBar();
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text('Removed $symbol'),
+                action: SnackBarAction(
+                  label: 'Undo',
+                  onPressed: () {
+                    container.read(watchlistsProvider.notifier).addSymbols(
+                      watchlistId,
+                      [symbol],
+                    );
+                  },
+                ),
               ),
-            ),
-          );
+            );
+          });
         },
         child: Material(
           type: MaterialType.transparency,
@@ -224,26 +266,7 @@ class _WatchlistRow extends ConsumerWidget {
                 IconButton(
                   tooltip: 'Remove $symbol',
                   icon: const Icon(Icons.close, size: 18),
-                  onPressed: () async {
-                    await ref
-                        .read(watchlistsProvider.notifier)
-                        .removeSymbol(watchlistId, symbol);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Removed $symbol'),
-                        action: SnackBarAction(
-                          label: 'Undo',
-                          onPressed: () {
-                            ref.read(watchlistsProvider.notifier).addSymbols(
-                              watchlistId,
-                              [symbol],
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => _removeWithConfirm(context),
                 ),
               ],
             ),

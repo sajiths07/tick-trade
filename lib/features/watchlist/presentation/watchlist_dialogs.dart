@@ -6,12 +6,13 @@ import '../data/watchlist.dart';
 import '../providers/watchlist_providers.dart';
 
 Future<void> showCreateWatchlistDialog(BuildContext context, WidgetRef ref) {
+  final container = ProviderScope.containerOf(context);
   return _showNameDialog(
     context: context,
     title: 'Create watchlist',
     onSubmit: (name) async {
-      final list = await ref.read(watchlistsProvider.notifier).create(name);
-      ref.read(selectedWatchlistIdProvider.notifier).state = list.id;
+      final list = await container.read(watchlistsProvider.notifier).create(name);
+      container.read(selectedWatchlistIdProvider.notifier).state = list.id;
     },
   );
 }
@@ -21,13 +22,40 @@ Future<void> showRenameWatchlistDialog(
   WidgetRef ref,
   Watchlist watchlist,
 ) {
+  final container = ProviderScope.containerOf(context);
   return _showNameDialog(
     context: context,
     title: 'Rename watchlist',
     initial: watchlist.name,
-    onSubmit: (name) =>
-        ref.read(watchlistsProvider.notifier).rename(watchlist.id, name),
+    onSubmit: (name) => container
+        .read(watchlistsProvider.notifier)
+        .rename(watchlist.id, name),
   );
+}
+
+/// Confirm before removing a single stock from a watchlist.
+Future<bool> confirmRemoveStock(
+  BuildContext context, {
+  required String symbol,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Remove stock?'),
+      content: Text('Remove $symbol from this watchlist?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Remove'),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
 }
 
 Future<void> showManageWatchlistSheet(
@@ -35,10 +63,13 @@ Future<void> showManageWatchlistSheet(
   WidgetRef ref,
   Watchlist watchlist,
 ) {
+  final container = ProviderScope.containerOf(context);
+  final rootContext = context;
+
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (context) {
+    builder: (sheetContext) {
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -47,35 +78,37 @@ Future<void> showManageWatchlistSheet(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Rename'),
               onTap: () {
-                Navigator.pop(context);
-                showRenameWatchlistDialog(context, ref, watchlist);
+                Navigator.pop(sheetContext);
+                showRenameWatchlistDialog(rootContext, ref, watchlist);
               },
             ),
             ListTile(
               leading: Icon(
                 Icons.delete_outline,
-                color: Theme.of(context).colorScheme.error,
+                color: Theme.of(sheetContext).colorScheme.error,
               ),
               title: Text(
                 'Delete',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: TextStyle(
+                  color: Theme.of(sheetContext).colorScheme.error,
+                ),
               ),
               onTap: () async {
-                Navigator.pop(context);
+                Navigator.pop(sheetContext);
                 final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
+                  context: rootContext,
+                  builder: (dialogContext) => AlertDialog(
                     title: const Text('Delete watchlist?'),
                     content: Text(
                       'Delete "${watchlist.name}"? This cannot be undone.',
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(context, false),
+                        onPressed: () => Navigator.pop(dialogContext, false),
                         child: const Text('Cancel'),
                       ),
                       FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
+                        onPressed: () => Navigator.pop(dialogContext, true),
                         child: const Text('Delete'),
                       ),
                     ],
@@ -83,14 +116,16 @@ Future<void> showManageWatchlistSheet(
                 );
                 if (confirmed != true) return;
                 try {
-                  await ref
+                  await container
                       .read(watchlistsProvider.notifier)
                       .delete(watchlist.id);
-                  ref.read(selectedWatchlistIdProvider.notifier).state = null;
+                  container.read(selectedWatchlistIdProvider.notifier).state =
+                      null;
                 } on AppFailure catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  if (rootContext.mounted) {
+                    ScaffoldMessenger.of(rootContext).showSnackBar(
+                      SnackBar(content: Text(e.message)),
+                    );
                   }
                 }
               },
@@ -107,51 +142,107 @@ Future<void> _showNameDialog({
   required String title,
   required Future<void> Function(String name) onSubmit,
   String initial = '',
-}) async {
-  final controller = TextEditingController(text: initial);
-  String? error;
-
-  await showDialog<void>(
+}) {
+  return showDialog<void>(
     context: context,
-    builder: (context) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(title),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(labelText: 'Name', errorText: error),
-              onSubmitted: (_) async {
-                try {
-                  await onSubmit(controller.text);
-                  if (context.mounted) Navigator.pop(context);
-                } on AppFailure catch (e) {
-                  setState(() => error = e.message);
-                }
-              },
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  try {
-                    await onSubmit(controller.text);
-                    if (context.mounted) Navigator.pop(context);
-                  } on AppFailure catch (e) {
-                    setState(() => error = e.message);
-                  }
-                },
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
-      );
-    },
+    builder: (context) => _WatchlistNameDialog(
+      title: title,
+      initial: initial,
+      onSubmit: onSubmit,
+    ),
   );
-  controller.dispose();
+}
+
+/// Owns the [TextEditingController] for the full dialog lifetime.
+class _WatchlistNameDialog extends StatefulWidget {
+  const _WatchlistNameDialog({
+    required this.title,
+    required this.onSubmit,
+    this.initial = '',
+  });
+
+  final String title;
+  final String initial;
+  final Future<void> Function(String name) onSubmit;
+
+  @override
+  State<_WatchlistNameDialog> createState() => _WatchlistNameDialogState();
+}
+
+class _WatchlistNameDialogState extends State<_WatchlistNameDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+  var _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(_controller.text);
+      if (mounted) Navigator.pop(context);
+    } on AppFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _saving = false;
+        });
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(
+          labelText: 'Name',
+          errorText: _error,
+          border: const OutlineInputBorder(),
+        ),
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Save'),
+        ),
+      ],
+    );
+  }
 }
