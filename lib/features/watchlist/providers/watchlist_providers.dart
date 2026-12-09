@@ -65,48 +65,36 @@ class WatchlistsNotifier extends StateNotifier<AsyncValue<List<Watchlist>>> {
       existing: _current,
       excludeId: id,
     );
-    final next = _current
-        .map((w) => w.id == id ? w.copyWith(name: name) : w)
-        .toList();
-    await _persist(next);
+    final target = _current.firstWhere((w) => w.id == id);
+    await _persist(_ops.replaceIn(_current, _ops.rename(target, name)));
   }
 
   Future<void> delete(String id) async {
     if (_current.length <= 1) {
       throw const ValidationFailure('At least one watchlist is required');
     }
-    await _persist(_current.where((w) => w.id != id).toList());
+    await _persist(_ops.delete(_current, id));
   }
 
   Future<void> addSymbols(String id, Iterable<String> symbols) async {
-    final next = _current.map((w) {
-      if (w.id != id) return w;
-      final merged = List<String>.from(w.symbols);
-      for (final s in symbols) {
-        if (!merged.contains(s)) merged.add(s);
-      }
-      return w.copyWith(symbols: merged);
-    }).toList();
-    await _persist(next);
+    final target = _current.firstWhere((w) => w.id == id);
+    await _persist(
+      _ops.replaceIn(_current, _ops.addSymbols(target, symbols)),
+    );
   }
 
   Future<void> removeSymbol(String id, String symbol) async {
-    final next = _current.map((w) {
-      if (w.id != id) return w;
-      return w.copyWith(symbols: w.symbols.where((s) => s != symbol).toList());
-    }).toList();
-    await _persist(next);
+    final target = _current.firstWhere((w) => w.id == id);
+    await _persist(
+      _ops.replaceIn(_current, _ops.removeSymbol(target, symbol)),
+    );
   }
 
   /// Reorders using the [onReorderItem] contract (newIndex already adjusted).
   Future<void> reorder(String id, int oldIndex, int newIndex) async {
-    final next = _current.map((w) {
-      if (w.id != id) return w;
-      final symbols = List<String>.from(w.symbols);
-      final item = symbols.removeAt(oldIndex);
-      symbols.insert(newIndex, item);
-      return w.copyWith(symbols: symbols);
-    }).toList();
-    await _persist(next);
+    final target = _current.firstWhere((w) => w.id == id);
+    await _persist(
+      _ops.replaceIn(_current, _ops.reorder(target, oldIndex, newIndex)),
+    );
   }
 }
