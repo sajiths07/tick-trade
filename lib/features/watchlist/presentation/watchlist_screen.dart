@@ -198,9 +198,10 @@ class _WatchlistRow extends ConsumerWidget {
               action: SnackBarAction(
                 label: 'Undo',
                 onPressed: () {
-                  ref
-                      .read(watchlistsProvider.notifier)
-                      .addSymbols(watchlistId, [symbol]);
+                  ref.read(watchlistsProvider.notifier).addSymbols(
+                    watchlistId,
+                    [symbol],
+                  );
                 },
               ),
             ),
@@ -234,9 +235,10 @@ class _WatchlistRow extends ConsumerWidget {
                         action: SnackBarAction(
                           label: 'Undo',
                           onPressed: () {
-                            ref
-                                .read(watchlistsProvider.notifier)
-                                .addSymbols(watchlistId, [symbol]);
+                            ref.read(watchlistsProvider.notifier).addSymbols(
+                              watchlistId,
+                              [symbol],
+                            );
                           },
                         ),
                       ),

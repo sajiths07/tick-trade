@@ -15,9 +15,7 @@ abstract final class AppTheme {
         brightness: Brightness.dark,
       ),
     );
-    return _withTabular(base).copyWith(
-      extensions: const [_PriceTheme.dark],
-    );
+    return _withTabular(base).copyWith(extensions: const [_PriceTheme.dark]);
   }
 
   static ThemeData get light {
@@ -29,9 +27,7 @@ abstract final class AppTheme {
         brightness: Brightness.light,
       ),
     );
-    return _withTabular(base).copyWith(
-      extensions: const [_PriceTheme.light],
-    );
+    return _withTabular(base).copyWith(extensions: const [_PriceTheme.light]);
   }
 
   static ThemeData _withTabular(ThemeData base) {
@@ -57,11 +53,7 @@ abstract final class AppTheme {
 
 /// Theme extension exposing up/down/flat colors.
 class _PriceTheme extends ThemeExtension<_PriceTheme> {
-  const _PriceTheme({
-    required this.up,
-    required this.down,
-    required this.flat,
-  });
+  const _PriceTheme({required this.up, required this.down, required this.flat});
 
   final Color up;
   final Color down;
@@ -80,11 +72,7 @@ class _PriceTheme extends ThemeExtension<_PriceTheme> {
   );
 
   @override
-  ThemeExtension<_PriceTheme> copyWith({
-    Color? up,
-    Color? down,
-    Color? flat,
-  }) {
+  ThemeExtension<_PriceTheme> copyWith({Color? up, Color? down, Color? flat}) {
     return _PriceTheme(
       up: up ?? this.up,
       down: down ?? this.down,

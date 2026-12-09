@@ -8,11 +8,7 @@ import '../models/enums.dart';
 
 /// Dense LTP + change cell that flashes green/red on its own symbol's ticks.
 class PriceCell extends ConsumerStatefulWidget {
-  const PriceCell({
-    super.key,
-    required this.symbol,
-    this.compact = false,
-  });
+  const PriceCell({super.key, required this.symbol, this.compact = false});
 
   final String symbol;
   final bool compact;
@@ -47,9 +43,10 @@ class _PriceCellState extends ConsumerState<PriceCell>
     final flashColor = direction == PriceDirection.up
         ? PriceColors.up.withValues(alpha: 0.28)
         : PriceColors.down.withValues(alpha: 0.28);
-    _bg = ColorTween(begin: flashColor, end: Colors.transparent).animate(
-      CurvedAnimation(parent: _flash, curve: Curves.easeOut),
-    );
+    _bg = ColorTween(
+      begin: flashColor,
+      end: Colors.transparent,
+    ).animate(CurvedAnimation(parent: _flash, curve: Curves.easeOut));
     _flash.forward(from: 0);
   }
 
@@ -63,9 +60,7 @@ class _PriceCellState extends ConsumerState<PriceCell>
       _triggerFlash(direction);
     });
 
-    final ltp = ref.watch(
-      quoteProvider(widget.symbol).select((q) => q?.ltp),
-    );
+    final ltp = ref.watch(quoteProvider(widget.symbol).select((q) => q?.ltp));
     final change = ref.watch(
       quoteProvider(widget.symbol).select((q) => q?.change),
     );
@@ -118,26 +113,22 @@ class _PriceCellState extends ConsumerState<PriceCell>
                   children: [
                     Text(
                       widget.symbol,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       changeText,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: color,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: color),
                     ),
                   ],
                 ),
               ),
               Text(
                 formatLtp(ltp),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.w600),
               ),
             ],
           ),

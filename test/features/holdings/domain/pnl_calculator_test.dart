@@ -10,16 +10,8 @@ void main() {
 
   test('aggregate summary equals sum of rows', () {
     final holdings = [
-      Holding(
-        symbol: 'TCS',
-        quantity: 2,
-        avgCost: Decimal.parse('100.00'),
-      ),
-      Holding(
-        symbol: 'INFY',
-        quantity: 3,
-        avgCost: Decimal.parse('200.00'),
-      ),
+      Holding(symbol: 'TCS', quantity: 2, avgCost: Decimal.parse('100.00')),
+      Holding(symbol: 'INFY', quantity: 3, avgCost: Decimal.parse('200.00')),
     ];
     final ltps = {
       'TCS': Decimal.parse('110.00'),
@@ -36,10 +28,7 @@ void main() {
       Decimal.zero,
       (a, r) => a + r.currentValue,
     );
-    final sumPnl = rows.fold<Decimal>(
-      Decimal.zero,
-      (a, r) => a + r.pnl,
-    );
+    final sumPnl = rows.fold<Decimal>(Decimal.zero, (a, r) => a + r.pnl);
 
     expect(summary.totalInvested, sumInvested);
     expect(summary.currentValue, sumCurrent);

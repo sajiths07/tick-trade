@@ -26,16 +26,16 @@ final holdingsSummaryProvider = Provider<PortfolioSummary>((ref) {
   return _pnlCalc.summaryFromRows(rows);
 });
 
-/// Sorted symbol order; emits only when the sequence changes; throttled.
+/// Sorted symbol order; re-evaluated on holdings/sort changes and throttled ticks.
 final holdingsSortedSymbolsProvider = Provider<List<String>>((ref) {
   final field = ref.watch(holdingsSortFieldProvider);
   final ascending = ref.watch(holdingsSortAscendingProvider);
-  // Re-evaluate on batched quote updates.
-  ref.watch(quotesMapProvider);
+  ref.watch(holdingsProvider);
   ref.watch(_sortThrottleTickProvider);
 
   final rows = ref.read(holdingsRowsProvider);
   final sorted = _sorter.sort(rows, field: field, ascending: ascending);
+  // List == is deep; Riverpod skips notify when the symbol order is unchanged.
   return sorted.map((r) => r.symbol).toList(growable: false);
 });
 

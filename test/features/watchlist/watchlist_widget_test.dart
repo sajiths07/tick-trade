@@ -45,11 +45,7 @@ void main() {
   testWidgets('reorder keeps ValueKey symbol binding', (tester) async {
     final feed = MarketFeed(periodicTimer: (d, c) => _NoopTimer());
     final notifier = _SeededWatchlists([
-      const Watchlist(
-        id: 'w1',
-        name: 'My Watchlist',
-        symbols: ['TCS', 'INFY'],
-      ),
+      const Watchlist(id: 'w1', name: 'My Watchlist', symbols: ['TCS', 'INFY']),
     ]);
 
     await tester.pumpWidget(

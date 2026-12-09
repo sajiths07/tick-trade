@@ -91,10 +91,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ref.read(shellTabIndexProvider.notifier).state = i;
         },
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.show_chart),
-            label: 'Market',
-          ),
+          NavigationDestination(icon: Icon(Icons.show_chart), label: 'Market'),
           NavigationDestination(
             icon: Icon(Icons.star_outline),
             selectedIcon: Icon(Icons.star),

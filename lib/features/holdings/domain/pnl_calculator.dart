@@ -95,10 +95,7 @@ class PnlCalculator {
     );
   }
 
-  List<HoldingPnl> rows(
-    List<Holding> holdings,
-    Map<String, Decimal> ltps,
-  ) {
+  List<HoldingPnl> rows(List<Holding> holdings, Map<String, Decimal> ltps) {
     return holdings
         .map((h) => row(h, ltps[h.symbol] ?? h.avgCost))
         .toList(growable: false);

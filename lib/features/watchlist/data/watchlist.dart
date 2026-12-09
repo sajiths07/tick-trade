@@ -12,10 +12,7 @@ class Watchlist extends Equatable {
   final String name;
   final List<String> symbols;
 
-  Watchlist copyWith({
-    String? name,
-    List<String>? symbols,
-  }) {
+  Watchlist copyWith({String? name, List<String>? symbols}) {
     return Watchlist(
       id: id,
       name: name ?? this.name,
@@ -23,11 +20,7 @@ class Watchlist extends Equatable {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'symbols': symbols,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'symbols': symbols};
 
   factory Watchlist.fromJson(Map<String, dynamic> json) {
     final rawSymbols = json['symbols'];

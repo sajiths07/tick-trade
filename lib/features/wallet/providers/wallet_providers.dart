@@ -32,6 +32,5 @@ class WalletBalanceNotifier extends StateNotifier<AsyncValue<Decimal>> {
     state = AsyncValue.data(balance);
   }
 
-  Decimal get valueOrStarting =>
-      state.valueOrNull ?? kStartingWalletBalance;
+  Decimal get valueOrStarting => state.valueOrNull ?? kStartingWalletBalance;
 }

@@ -34,7 +34,10 @@ class SharedPrefsWalletRepository implements WalletRepository {
   Future<void> saveBalance(Decimal balance) async {
     try {
       final prefs = await _prefsFuture;
-      await prefs.setString(_kWalletKey, decimalToStorage(roundHalfUp(balance)));
+      await prefs.setString(
+        _kWalletKey,
+        decimalToStorage(roundHalfUp(balance)),
+      );
     } on Object catch (e) {
       throw StorageFailure('Failed to save wallet: $e');
     }

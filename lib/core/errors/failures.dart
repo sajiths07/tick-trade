@@ -8,20 +8,16 @@ sealed class AppFailure implements Exception {
 }
 
 final class InsufficientBalance extends AppFailure {
-  const InsufficientBalance({
-    required this.needed,
-    required this.available,
-  }) : super('Insufficient balance. Need $needed, available $available');
+  const InsufficientBalance({required this.needed, required this.available})
+    : super('Insufficient balance. Need $needed, available $available');
 
   final String needed;
   final String available;
 }
 
 final class InsufficientHoldings extends AppFailure {
-  const InsufficientHoldings({
-    required this.held,
-    required this.requested,
-  }) : super('You hold only $held shares');
+  const InsufficientHoldings({required this.held, required this.requested})
+    : super('You hold only $held shares');
 
   final int held;
   final int requested;
@@ -46,6 +42,5 @@ final class UnknownStockFailure extends AppFailure {
 }
 
 final class OrderInProgressFailure extends AppFailure {
-  const OrderInProgressFailure()
-    : super('An order is already being processed');
+  const OrderInProgressFailure() : super('An order is already being processed');
 }

@@ -16,16 +16,8 @@ void main() {
     test('round-trips watchlists and symbols', () async {
       final repo = SharedPrefsWatchlistRepository();
       final lists = [
-        const Watchlist(
-          id: 'w1',
-          name: 'Tech',
-          symbols: ['TCS', 'INFY'],
-        ),
-        const Watchlist(
-          id: 'w2',
-          name: 'Banks',
-          symbols: ['HDFCBANK', 'SBIN'],
-        ),
+        const Watchlist(id: 'w1', name: 'Tech', symbols: ['TCS', 'INFY']),
+        const Watchlist(id: 'w2', name: 'Banks', symbols: ['HDFCBANK', 'SBIN']),
       ];
       await repo.save(lists);
       final loaded = await repo.load();

@@ -33,9 +33,7 @@ void main() {
           ),
           holdingsRepositoryProvider.overrideWithValue(_MemHoldings([])),
         ],
-        child: const MaterialApp(
-          home: TicketScreen(symbol: 'TCS'),
-        ),
+        child: const MaterialApp(home: TicketScreen(symbol: 'TCS')),
       ),
     );
     await tester.pumpAndSettle();
@@ -69,10 +67,7 @@ void main() {
           ),
         ],
         child: const MaterialApp(
-          home: TicketScreen(
-            symbol: 'TCS',
-            initialSide: OrderSide.sell,
-          ),
+          home: TicketScreen(symbol: 'TCS', initialSide: OrderSide.sell),
         ),
       ),
     );

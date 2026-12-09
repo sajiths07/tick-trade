@@ -54,16 +54,18 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final quote = ref.watch(quoteProvider(widget.symbol));
     final wallet = ref.watch(walletBalanceProvider).valueOrNull ?? Decimal.zero;
     final holdings = ref.watch(holdingsProvider).valueOrNull ?? const [];
-    final held = holdings
-        .where((h) => h.symbol == widget.symbol)
-        .map((h) => h.quantity)
-        .firstOrNull ??
+    final held =
+        holdings
+            .where((h) => h.symbol == widget.symbol)
+            .map((h) => h.quantity)
+            .firstOrNull ??
         0;
     final stock = stockBySymbol(widget.symbol);
     final ltp = quote?.ltp;
     final error = ticketValidationMessage(ref, widget.symbol);
     final busy = ref.watch(orderSubmitLockProvider);
-    final canSubmit = error == null &&
+    final canSubmit =
+        error == null &&
         form.quantityText.trim().isNotEmpty &&
         !busy &&
         ltp != null;
@@ -116,8 +118,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
             ],
             selected: {form.side},
             onSelectionChanged: (s) {
-              ref.read(ticketFormProvider(widget.symbol).notifier).state =
-                  form.copyWith(side: s.first);
+              ref.read(ticketFormProvider(widget.symbol).notifier).state = form
+                  .copyWith(side: s.first);
             },
           ),
           const SizedBox(height: 16),
@@ -137,8 +139,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                   selection: TextSelection.collapsed(offset: digits.length),
                 );
               }
-              ref.read(ticketFormProvider(widget.symbol).notifier).state =
-                  form.copyWith(quantityText: digits);
+              ref.read(ticketFormProvider(widget.symbol).notifier).state = form
+                  .copyWith(quantityText: digits);
             },
           ),
           const SizedBox(height: 12),
@@ -176,15 +178,13 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       );
     } on AppFailure catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
       setState(() {});
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Something went wrong: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
     }
   }
 }

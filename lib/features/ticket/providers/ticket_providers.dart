@@ -22,10 +22,7 @@ final orderExecutorProvider = Provider<OrderExecutor>((ref) {
 final orderSubmitLockProvider = StateProvider<bool>((ref) => false);
 
 class TicketFormState {
-  const TicketFormState({
-    required this.side,
-    required this.quantityText,
-  });
+  const TicketFormState({required this.side, required this.quantityText});
 
   final OrderSide side;
   final String quantityText;
@@ -38,29 +35,33 @@ class TicketFormState {
   }
 }
 
-final ticketFormProvider =
-    StateProvider.family<TicketFormState, String>((ref, symbol) {
-      return const TicketFormState(side: OrderSide.buy, quantityText: '');
-    });
+final ticketFormProvider = StateProvider.family<TicketFormState, String>((
+  ref,
+  symbol,
+) {
+  return const TicketFormState(side: OrderSide.buy, quantityText: '');
+});
 
 String? ticketValidationMessage(WidgetRef ref, String symbol) {
   final form = ref.watch(ticketFormProvider(symbol));
   final ltp = ref.watch(quoteProvider(symbol))?.ltp ?? Decimal.zero;
-  final wallet =
-      ref.watch(walletBalanceProvider).valueOrNull ?? Decimal.zero;
+  final wallet = ref.watch(walletBalanceProvider).valueOrNull ?? Decimal.zero;
   final holdings = ref.watch(holdingsProvider).valueOrNull ?? const [];
-  final held = holdings
-      .where((h) => h.symbol == symbol)
-      .map((h) => h.quantity)
-      .firstOrNull ??
+  final held =
+      holdings
+          .where((h) => h.symbol == symbol)
+          .map((h) => h.quantity)
+          .firstOrNull ??
       0;
-  return ref.watch(orderValidatorsProvider).validate(
-    quantityText: form.quantityText,
-    side: form.side,
-    ltp: ltp,
-    walletBalance: wallet,
-    heldQuantity: held,
-  );
+  return ref
+      .watch(orderValidatorsProvider)
+      .validate(
+        quantityText: form.quantityText,
+        side: form.side,
+        ltp: ltp,
+        walletBalance: wallet,
+        heldQuantity: held,
+      );
 }
 
 extension<T> on Iterable<T> {
@@ -88,15 +89,19 @@ Future<OrderExecutionResult> submitTicket({
     }
     final wallet = ref.read(walletBalanceProvider.notifier).valueOrStarting;
     final holdings = ref.read(holdingsProvider).valueOrNull ?? const [];
-    final result = ref.read(orderExecutorProvider).execute(
-      symbol: symbol,
-      side: form.side,
-      quantityText: form.quantityText,
-      ltp: ltp,
-      walletBalance: wallet,
-      holdings: holdings,
-    );
-    await ref.read(walletBalanceProvider.notifier).setBalance(result.walletBalance);
+    final result = ref
+        .read(orderExecutorProvider)
+        .execute(
+          symbol: symbol,
+          side: form.side,
+          quantityText: form.quantityText,
+          ltp: ltp,
+          walletBalance: wallet,
+          holdings: holdings,
+        );
+    await ref
+        .read(walletBalanceProvider.notifier)
+        .setBalance(result.walletBalance);
     await ref.read(holdingsProvider.notifier).replaceAll(result.holdings);
     await ref.read(ordersProvider.notifier).prepend(result.order);
     return result;

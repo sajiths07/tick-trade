@@ -12,13 +12,11 @@ const _kWatchlistsKey = 'ticktrade.watchlists';
 
 /// SharedPreferences-backed watchlist store with corrupt-data fallback.
 class SharedPrefsWatchlistRepository implements WatchlistRepository {
-  SharedPrefsWatchlistRepository({
-    SharedPreferences? prefs,
-    Uuid? uuid,
-  }) : _prefsFuture = prefs != null
-           ? Future.value(prefs)
-           : SharedPreferences.getInstance(),
-       _uuid = uuid ?? const Uuid();
+  SharedPrefsWatchlistRepository({SharedPreferences? prefs, Uuid? uuid})
+    : _prefsFuture = prefs != null
+          ? Future.value(prefs)
+          : SharedPreferences.getInstance(),
+      _uuid = uuid ?? const Uuid();
 
   final Future<SharedPreferences> _prefsFuture;
   final Uuid _uuid;
@@ -67,9 +65,6 @@ class SharedPrefsWatchlistRepository implements WatchlistRepository {
     }
   }
 
-  Watchlist _defaultWatchlist() => Watchlist(
-    id: _uuid.v4(),
-    name: kDefaultWatchlistName,
-    symbols: const [],
-  );
+  Watchlist _defaultWatchlist() =>
+      Watchlist(id: _uuid.v4(), name: kDefaultWatchlistName, symbols: const []);
 }

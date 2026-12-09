@@ -26,17 +26,14 @@ class HoldingsSummaryCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Portfolio',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Portfolio', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             _line('Invested', formatInr(summary.totalInvested)),
             _line('Current', formatInr(summary.currentValue)),
             _line(
               'P&L',
               '${formatInrSigned(summary.totalPnl)} '
-              '(${formatPercent(summary.totalPnlPercent)})',
+                  '(${formatPercent(summary.totalPnlPercent)})',
               valueColor: pnlColor,
             ),
           ],
@@ -53,10 +50,7 @@ class HoldingsSummaryCard extends ConsumerWidget {
           Expanded(child: Text(label)),
           Text(
             value,
-            style: TextStyle(
-              color: valueColor,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: valueColor, fontWeight: FontWeight.w600),
           ),
         ],
       ),

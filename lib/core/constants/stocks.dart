@@ -65,5 +65,6 @@ Stock? stockBySymbol(String symbol) {
 }
 
 /// All seed symbols in declaration order.
-final List<String> kSeedSymbols =
-    List<String>.unmodifiable(kSeedStocks.map((s) => s.symbol));
+final List<String> kSeedSymbols = List<String>.unmodifiable(
+  kSeedStocks.map((s) => s.symbol),
+);

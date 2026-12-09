@@ -17,16 +17,15 @@ class WatchlistValidator {
       throw const ValidationFailure('Name cannot be empty');
     }
     if (name.length > kWatchlistNameMaxLength) {
-      throw const ValidationFailure(
-        'Name must be at most 32 characters',
-      );
+      throw const ValidationFailure('Name must be at most 32 characters');
     }
     final duplicate = existing.any(
-      (w) =>
-          w.id != excludeId && w.name.toLowerCase() == name.toLowerCase(),
+      (w) => w.id != excludeId && w.name.toLowerCase() == name.toLowerCase(),
     );
     if (duplicate) {
-      throw const ValidationFailure('A watchlist with this name already exists');
+      throw const ValidationFailure(
+        'A watchlist with this name already exists',
+      );
     }
     return name;
   }

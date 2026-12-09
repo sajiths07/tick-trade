@@ -20,10 +20,7 @@ class HoldingsSortControl extends ConsumerWidget {
           Expanded(
             child: SegmentedButton<HoldingsSortField>(
               segments: const [
-                ButtonSegment(
-                  value: HoldingsSortField.pnl,
-                  label: Text('P&L'),
-                ),
+                ButtonSegment(value: HoldingsSortField.pnl, label: Text('P&L')),
                 ButtonSegment(
                   value: HoldingsSortField.symbol,
                   label: Text('Symbol'),

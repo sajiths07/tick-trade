@@ -5,6 +5,7 @@ import '../../../core/errors/failures.dart';
 import '../data/shared_prefs_watchlist_repository.dart';
 import '../data/watchlist.dart';
 import '../data/watchlist_repository.dart';
+import '../domain/watchlist_ops.dart';
 import '../domain/watchlist_validator.dart';
 
 final watchlistRepositoryProvider = Provider<WatchlistRepository>((ref) {
@@ -36,6 +37,7 @@ class WatchlistsNotifier extends StateNotifier<AsyncValue<List<Watchlist>>> {
 
   final WatchlistRepository _repo;
   final WatchlistValidator _validator;
+  final _ops = const WatchlistOps();
   final _uuid = const Uuid();
 
   Future<void> reload() async {
@@ -91,9 +93,7 @@ class WatchlistsNotifier extends StateNotifier<AsyncValue<List<Watchlist>>> {
   Future<void> removeSymbol(String id, String symbol) async {
     final next = _current.map((w) {
       if (w.id != id) return w;
-      return w.copyWith(
-        symbols: w.symbols.where((s) => s != symbol).toList(),
-      );
+      return w.copyWith(symbols: w.symbols.where((s) => s != symbol).toList());
     }).toList();
     await _persist(next);
   }

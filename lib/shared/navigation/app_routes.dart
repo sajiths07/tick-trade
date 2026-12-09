@@ -12,10 +12,7 @@ Future<void> openTicket(
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => TicketScreen(
-        symbol: symbol,
-        initialSide: initialSide,
-      ),
+      builder: (_) => TicketScreen(symbol: symbol, initialSide: initialSide),
     ),
   );
 }

@@ -24,34 +24,46 @@ void main() {
     const v = OrderValidators();
 
     test('rejects empty zero negative fractional', () {
-      expect(v.validate(
-        quantityText: '',
-        side: OrderSide.buy,
-        ltp: Decimal.parse('100'),
-        walletBalance: Decimal.parse('1000'),
-        heldQuantity: 0,
-      ), isNotNull);
-      expect(v.validate(
-        quantityText: '0',
-        side: OrderSide.buy,
-        ltp: Decimal.parse('100'),
-        walletBalance: Decimal.parse('1000'),
-        heldQuantity: 0,
-      ), isNotNull);
-      expect(v.validate(
-        quantityText: '-1',
-        side: OrderSide.buy,
-        ltp: Decimal.parse('100'),
-        walletBalance: Decimal.parse('1000'),
-        heldQuantity: 0,
-      ), isNotNull);
-      expect(v.validate(
-        quantityText: '1.5',
-        side: OrderSide.buy,
-        ltp: Decimal.parse('100'),
-        walletBalance: Decimal.parse('1000'),
-        heldQuantity: 0,
-      ), contains('whole'));
+      expect(
+        v.validate(
+          quantityText: '',
+          side: OrderSide.buy,
+          ltp: Decimal.parse('100'),
+          walletBalance: Decimal.parse('1000'),
+          heldQuantity: 0,
+        ),
+        isNotNull,
+      );
+      expect(
+        v.validate(
+          quantityText: '0',
+          side: OrderSide.buy,
+          ltp: Decimal.parse('100'),
+          walletBalance: Decimal.parse('1000'),
+          heldQuantity: 0,
+        ),
+        isNotNull,
+      );
+      expect(
+        v.validate(
+          quantityText: '-1',
+          side: OrderSide.buy,
+          ltp: Decimal.parse('100'),
+          walletBalance: Decimal.parse('1000'),
+          heldQuantity: 0,
+        ),
+        isNotNull,
+      );
+      expect(
+        v.validate(
+          quantityText: '1.5',
+          side: OrderSide.buy,
+          ltp: Decimal.parse('100'),
+          walletBalance: Decimal.parse('1000'),
+          heldQuantity: 0,
+        ),
+        contains('whole'),
+      );
     });
 
     test('insufficient balance and oversell messages', () {
@@ -76,9 +88,7 @@ void main() {
   });
 
   group('OrderExecutor', () {
-    final executor = OrderExecutor(
-      clock: () => DateTime.utc(2024, 1, 1),
-    );
+    final executor = OrderExecutor(clock: () => DateTime.utc(2024, 1, 1));
 
     test('buy deducts wallet and creates holding', () {
       final result = executor.execute(
@@ -139,11 +149,7 @@ void main() {
           ltp: Decimal.parse('100'),
           walletBalance: Decimal.parse('1000'),
           holdings: [
-            Holding(
-              symbol: 'TCS',
-              quantity: 2,
-              avgCost: Decimal.parse('90'),
-            ),
+            Holding(symbol: 'TCS', quantity: 2, avgCost: Decimal.parse('90')),
           ],
         ),
         throwsA(isA<InsufficientHoldings>()),
@@ -158,11 +164,7 @@ void main() {
         ltp: Decimal.parse('110.00'),
         walletBalance: Decimal.parse('1000.00'),
         holdings: [
-          Holding(
-            symbol: 'TCS',
-            quantity: 2,
-            avgCost: Decimal.parse('100.00'),
-          ),
+          Holding(symbol: 'TCS', quantity: 2, avgCost: Decimal.parse('100.00')),
         ],
       );
       expect(result.holdings, isEmpty);
@@ -171,11 +173,7 @@ void main() {
 
     test('atomicity: failed sell leaves inputs conceptually unchanged', () {
       final holdings = [
-        Holding(
-          symbol: 'TCS',
-          quantity: 1,
-          avgCost: Decimal.parse('100'),
-        ),
+        Holding(symbol: 'TCS', quantity: 1, avgCost: Decimal.parse('100')),
       ];
       final wallet = Decimal.parse('500');
       expect(

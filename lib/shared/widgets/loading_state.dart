@@ -13,10 +13,7 @@ class LoadingState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const CircularProgressIndicator(),
-          if (message != null) ...[
-            const SizedBox(height: 12),
-            Text(message!),
-          ],
+          if (message != null) ...[const SizedBox(height: 12), Text(message!)],
         ],
       ),
     );

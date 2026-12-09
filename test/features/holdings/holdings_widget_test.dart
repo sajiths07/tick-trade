@@ -62,10 +62,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HoldingsScreen)),
     );
-    expect(
-      container.read(holdingsSortFieldProvider),
-      HoldingsSortField.pnl,
-    );
+    expect(container.read(holdingsSortFieldProvider), HoldingsSortField.pnl);
     expect(container.read(holdingsSortAscendingProvider), isFalse);
 
     feed.dispose();

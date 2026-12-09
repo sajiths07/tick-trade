@@ -151,9 +151,7 @@ class OrderExecutor {
       return holdings.where((h) => h.symbol != symbol).toList();
     }
     return holdings
-        .map(
-          (h) => h.symbol == symbol ? h.copyWith(quantity: remaining) : h,
-        )
+        .map((h) => h.symbol == symbol ? h.copyWith(quantity: remaining) : h)
         .toList();
   }
 

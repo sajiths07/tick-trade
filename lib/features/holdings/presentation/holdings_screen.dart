@@ -53,10 +53,7 @@ class HoldingsScreen extends ConsumerWidget {
                   final symbol = ordered[index];
                   final holding = bySymbol[symbol];
                   if (holding == null) return const SizedBox.shrink();
-                  return HoldingRow(
-                    key: ValueKey(symbol),
-                    holding: holding,
-                  );
+                  return HoldingRow(key: ValueKey(symbol), holding: holding);
                 },
               ),
             ),

@@ -2,11 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Friendly error surface with optional retry.
 class ErrorState extends StatelessWidget {
-  const ErrorState({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const ErrorState({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;

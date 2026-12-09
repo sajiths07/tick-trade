@@ -17,9 +17,7 @@ class HoldingRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ltp = ref.watch(
-      quoteProvider(holding.symbol).select((q) => q?.ltp),
-    );
+    final ltp = ref.watch(quoteProvider(holding.symbol).select((q) => q?.ltp));
     const calc = PnlCalculator();
     final pnl = calc.row(holding, ltp ?? holding.avgCost);
     final color = pnl.pnl > Decimal.zero
@@ -48,9 +46,8 @@ class HoldingRow extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         holding.symbol,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                     Text(
@@ -68,10 +65,8 @@ class HoldingRow extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   '$arrow ${formatInrSigned(pnl.pnl)} (${formatPercent(pnl.pnlPercent)})',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: color, fontWeight: FontWeight.w600),
                 ),
               ],
             ),

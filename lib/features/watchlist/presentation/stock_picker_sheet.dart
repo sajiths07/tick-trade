@@ -83,9 +83,7 @@ class _StockPickerSheetState extends ConsumerState<_StockPickerSheet> {
                     enabled: !isAdded,
                     title: Text(stock.symbol),
                     subtitle: Text(stock.companyName),
-                    secondary: isAdded
-                        ? const Text('Added')
-                        : null,
+                    secondary: isAdded ? const Text('Added') : null,
                     onChanged: isAdded
                         ? null
                         : (checked) {

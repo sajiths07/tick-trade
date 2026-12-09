@@ -66,7 +66,9 @@ Future<void> showManageWatchlistSheet(
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Delete watchlist?'),
-                    content: Text('Delete "${watchlist.name}"? This cannot be undone.'),
+                    content: Text(
+                      'Delete "${watchlist.name}"? This cannot be undone.',
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
@@ -87,9 +89,8 @@ Future<void> showManageWatchlistSheet(
                   ref.read(selectedWatchlistIdProvider.notifier).state = null;
                 } on AppFailure catch (e) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(e.message)),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
                   }
                 }
               },
@@ -120,10 +121,7 @@ Future<void> _showNameDialog({
             content: TextField(
               controller: controller,
               autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                errorText: error,
-              ),
+              decoration: InputDecoration(labelText: 'Name', errorText: error),
               onSubmitted: (_) async {
                 try {
                   await onSubmit(controller.text);
