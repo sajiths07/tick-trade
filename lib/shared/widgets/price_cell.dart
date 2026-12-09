@@ -1,137 +1,132 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/stocks.dart';
 import '../../core/theme/price_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../services/market_feed/quote_providers.dart';
-import '../models/enums.dart';
 
-/// Dense LTP + change cell that flashes green/red on its own symbol's ticks.
-class PriceCell extends ConsumerStatefulWidget {
-  const PriceCell({super.key, required this.symbol, this.compact = false});
+/// Dense Upstox-style quote row: symbol + company | change | LTP.
+///
+/// Colors follow day change vs previous close (not last-tick flash).
+/// No full-row background highlight.
+class PriceCell extends ConsumerWidget {
+  const PriceCell({
+    super.key,
+    required this.symbol,
+    this.compact = false,
+    this.showCompanyName = true,
+  });
 
   final String symbol;
   final bool compact;
+  final bool showCompanyName;
 
   @override
-  ConsumerState<PriceCell> createState() => _PriceCellState();
-}
-
-class _PriceCellState extends ConsumerState<PriceCell>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _flash;
-  Animation<Color?> _bg = const AlwaysStoppedAnimation<Color?>(null);
-  int? _lastSequence;
-
-  @override
-  void initState() {
-    super.initState();
-    _flash = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-  }
-
-  @override
-  void dispose() {
-    _flash.dispose();
-    super.dispose();
-  }
-
-  void _triggerFlash(PriceDirection direction) {
-    if (direction == PriceDirection.none) return;
-    final flashColor = direction == PriceDirection.up
-        ? PriceColors.up.withValues(alpha: 0.28)
-        : PriceColors.down.withValues(alpha: 0.28);
-    _bg = ColorTween(
-      begin: flashColor,
-      end: Colors.transparent,
-    ).animate(CurvedAnimation(parent: _flash, curve: Curves.easeOut));
-    _flash.forward(from: 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen(quoteProvider(widget.symbol), (prev, next) {
-      final sequence = next?.sequence;
-      final direction = next?.lastDirection ?? PriceDirection.none;
-      if (sequence == null || sequence == _lastSequence) return;
-      _lastSequence = sequence;
-      _triggerFlash(direction);
-    });
-
-    final ltp = ref.watch(quoteProvider(widget.symbol).select((q) => q?.ltp));
-    final change = ref.watch(
-      quoteProvider(widget.symbol).select((q) => q?.change),
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ltp = ref.watch(quoteProvider(symbol).select((q) => q?.ltp));
+    final change = ref.watch(quoteProvider(symbol).select((q) => q?.change));
     final changePct = ref.watch(
-      quoteProvider(widget.symbol).select((q) => q?.changePercent),
+      quoteProvider(symbol).select((q) => q?.changePercent),
     );
-    final direction = ref.watch(
-      quoteProvider(widget.symbol).select((q) => q?.lastDirection),
-    );
-
-    final color = switch (direction) {
-      PriceDirection.up => PriceColors.up,
-      PriceDirection.down => PriceColors.down,
-      _ => PriceColors.flat,
-    };
-    final arrow = switch (direction) {
-      PriceDirection.up => '▲',
-      PriceDirection.down => '▼',
-      _ => '•',
-    };
+    final company = stockBySymbol(symbol)?.companyName ?? symbol;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
 
     if (ltp == null || change == null || changePct == null) {
-      return const SizedBox(height: 40, child: Text('—'));
+      return SizedBox(
+        height: compact ? 56 : 64,
+        child: const Align(
+          alignment: Alignment.centerLeft,
+          child: Text('—'),
+        ),
+      );
     }
 
-    final changeText =
-        '$arrow ${formatInrSigned(change)} (${formatPercent(changePct)})';
+    final color = change > Decimal.zero
+        ? PriceColors.up
+        : change < Decimal.zero
+        ? PriceColors.down
+        : PriceColors.flat;
+    final arrow = change > Decimal.zero
+        ? '▲'
+        : change < Decimal.zero
+        ? '▼'
+        : '•';
 
     return Semantics(
       label:
-          '${widget.symbol} last price ${formatLtp(ltp)}, change $changeText',
-      child: AnimatedBuilder(
-        animation: _flash,
-        builder: (context, child) {
-          return ColoredBox(
-            color: _bg.value ?? Colors.transparent,
-            child: child,
-          );
-        },
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 4 : 8,
-            vertical: 8,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.symbol,
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
+          '$symbol last price ${formatLtp(ltp)}, '
+          'change ${formatInrSigned(change)} (${formatPercent(changePct)})',
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 16,
+          vertical: compact ? 10 : 14,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    symbol,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
                     ),
-                    const SizedBox(height: 2),
+                  ),
+                  if (showCompanyName) ...[
+                    const SizedBox(height: 3),
                     Text(
-                      changeText,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: color),
+                      company,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: muted,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ],
-                ),
+                ],
               ),
-              Text(
-                formatLtp(ltp),
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: color, fontWeight: FontWeight.w600),
+            ),
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatLtp(ltp),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '$arrow ${formatInrSigned(change)}  ${formatPercent(changePct)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

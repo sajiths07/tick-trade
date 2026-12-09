@@ -110,26 +110,42 @@ class MarketFeed {
     if (_started) _restartTickTimer();
   }
 
+  static const int _pulseMs = 100;
+
   void _restartTickTimer() {
     _tickTimer?.cancel();
-    final perStock = _ticksPerSecondPerStock;
-    final totalRate = perStock * _stocks.length;
-    // Fire often enough to distribute ticks; at least every 50ms.
-    final intervalMs = max(5, (1000 / max(totalRate, 1)).floor());
-    final interval = Duration(milliseconds: intervalMs);
-    _tickTimer = _periodicTimer(interval, (_) => _onTickPulse());
+    // Fixed cadence so many symbols can move each second (not one-at-a-time).
+    _tickTimer = _periodicTimer(
+      const Duration(milliseconds: _pulseMs),
+      (_) => _onTickPulse(),
+    );
   }
 
   void _onTickPulse() {
     if (_stocks.isEmpty) return;
-    final perStock = _ticksPerSecondPerStock;
-    final totalRate = perStock * _stocks.length;
-    final intervalMs = max(5, (1000 / max(totalRate, 1)).floor());
-    // Expected ticks this pulse ≈ totalRate * interval.
-    final expected = max(1, (totalRate * intervalMs / 1000).round());
-    for (var i = 0; i < expected; i++) {
-      final stock = _stocks[_random.nextInt(_stocks.length)];
-      _generateTick(stock);
+    // Per-stock probability for this 100ms window ≈ rate * 0.1.
+    // At Normal (1/sec): ~10% chance each stock → ~1 tick/sec/stock,
+    // with several distinct names often moving in the same second.
+    final p = _ticksPerSecondPerStock * (_pulseMs / 1000.0);
+    if (p >= 1) {
+      final times = p.floor();
+      final extra = p - times;
+      for (final stock in _stocks) {
+        final n = times + (_random.nextDouble() < extra ? 1 : 0);
+        for (var i = 0; i < n; i++) {
+          _generateTick(stock);
+        }
+      }
+      return;
+    }
+
+    // Shuffle so coverage is fair across the board.
+    final order = List<int>.generate(_stocks.length, (i) => i)
+      ..shuffle(_random);
+    for (final index in order) {
+      if (_random.nextDouble() < p) {
+        _generateTick(_stocks[index]);
+      }
     }
   }
 

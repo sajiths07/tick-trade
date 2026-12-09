@@ -7,12 +7,27 @@ abstract final class AppTheme {
   static const _seed = Color(0xFF0F766E);
 
   static ThemeData get dark {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: _seed,
+      brightness: Brightness.dark,
+    ).copyWith(
+      surface: const Color(0xFF0B1220),
+      surfaceContainerHighest: const Color(0xFF151D2E),
+    );
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _seed,
-        brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: const Color(0xFF0B1220),
+      appBarTheme: const AppBarTheme(
+        centerTitle: false,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Color(0xFF0B1220),
+      ),
+      dividerTheme: const DividerThemeData(space: 1, thickness: 1),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
     );
     return _withTabular(base).copyWith(extensions: const [_PriceTheme.dark]);

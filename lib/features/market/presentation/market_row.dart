@@ -16,6 +16,12 @@ class MarketRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           onTap: () => openTicket(context, symbol: symbol),
+          splashColor: Theme.of(context).colorScheme.primary.withValues(
+            alpha: 0.08,
+          ),
+          highlightColor: Theme.of(context).colorScheme.primary.withValues(
+            alpha: 0.04,
+          ),
           child: PriceCell(symbol: symbol),
         ),
       ),
