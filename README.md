@@ -209,3 +209,5 @@ Record this checklist for submission:
 ## Commit history
 
 Conventional commits covering setup → models/utils → feed → persistence → shell → market → watchlist → trading domain → ticket → holdings → orders → UI/flash/README polish.
+#   t i c k - t r a d e  
+ 
