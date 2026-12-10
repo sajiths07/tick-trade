@@ -1,7 +1,11 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/stocks.dart';
+import '../../../core/theme/price_colors.dart';
+import '../../../core/utils/money_format.dart';
+import '../../../services/market_feed/quote_providers.dart';
 import '../data/watchlist.dart';
 import '../providers/watchlist_providers.dart';
 
@@ -30,6 +34,7 @@ class _StockPickerSheet extends ConsumerStatefulWidget {
 
 class _StockPickerSheetState extends ConsumerState<_StockPickerSheet> {
   late final Set<String> _selected;
+  String _query = '';
 
   @override
   void initState() {
@@ -40,14 +45,20 @@ class _StockPickerSheetState extends ConsumerState<_StockPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final already = widget.watchlist.symbols.toSet();
+    final filtered = kSeedStocks.where((s) {
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return s.symbol.toLowerCase().contains(q) ||
+          s.companyName.toLowerCase().contains(q);
+    }).toList(growable: false);
 
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.7,
+        height: MediaQuery.sizeOf(context).height * 0.75,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -70,20 +81,80 @@ class _StockPickerSheetState extends ConsumerState<_StockPickerSheet> {
                 ],
               ),
             ),
-            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Search symbol or company',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _query = v.trim()),
+              ),
+            ),
+            const Divider(height: 1),
             Expanded(
-              child: ListView.builder(
-                itemCount: kSeedStocks.length,
+              child: ListView.separated(
+                itemCount: filtered.length,
+                separatorBuilder: (context, index) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  final stock = kSeedStocks[index];
+                  final stock = filtered[index];
                   final isAdded = already.contains(stock.symbol);
                   final isSelected = _selected.contains(stock.symbol);
+                  final quote = ref.watch(quoteProvider(stock.symbol));
+                  final change = quote?.change;
+                  final pctColor = change == null
+                      ? PriceColors.flat
+                      : change > Decimal.zero
+                      ? PriceColors.up
+                      : change < Decimal.zero
+                      ? PriceColors.down
+                      : PriceColors.flat;
+
                   return CheckboxListTile(
                     value: isAdded ? true : isSelected,
                     enabled: !isAdded,
-                    title: Text(stock.symbol),
+                    title: Text(
+                      stock.symbol,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     subtitle: Text(stock.companyName),
-                    secondary: isAdded ? const Text('Added') : null,
+                    secondary: SizedBox(
+                      width: 96,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            quote == null ? '—' : formatLtp(quote.ltp),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          if (quote != null)
+                            Text(
+                              formatPercent(quote.changePercent),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: pctColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          if (isAdded)
+                            Text(
+                              'Added',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                            ),
+                        ],
+                      ),
+                    ),
                     onChanged: isAdded
                         ? null
                         : (checked) {

@@ -38,7 +38,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('This watchlist is empty'), findsOneWidget);
-    expect(find.text('Add stocks'), findsOneWidget);
+    // Actions row + empty-state CTA both expose "Add stocks".
+    expect(find.text('Add stocks'), findsAtLeastNWidgets(1));
     feed.dispose();
   });
 

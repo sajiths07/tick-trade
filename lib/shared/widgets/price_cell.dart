@@ -7,8 +7,9 @@ import '../../core/theme/price_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../services/market_feed/quote_providers.dart';
 import '../models/enums.dart';
+import 'stock_avatar.dart';
 
-/// Dense quote row: symbol + company | LTP + change.
+/// TradingView-style quote row: avatar + symbol | price + change under it.
 ///
 /// Day-change (vs previous close) drives text color / arrows.
 /// Each new tick flashes a brief green (up) or red (down) background
@@ -19,11 +20,13 @@ class PriceCell extends ConsumerStatefulWidget {
     required this.symbol,
     this.compact = false,
     this.showCompanyName = true,
+    this.showAvatar = true,
   });
 
   final String symbol;
   final bool compact;
   final bool showCompanyName;
+  final bool showAvatar;
 
   @override
   ConsumerState<PriceCell> createState() => _PriceCellState();
@@ -84,18 +87,33 @@ class _PriceCellState extends ConsumerState<PriceCell>
         stockBySymbol(widget.symbol)?.companyName ?? widget.symbol;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final avatarSize = widget.compact ? 34.0 : 40.0;
 
     if (ltp == null || change == null || changePct == null) {
       return SizedBox(
-        height: widget.compact ? 56 : 64,
-        child: const Align(
-          alignment: Alignment.centerLeft,
-          child: Text('—'),
+        height: widget.compact ? 60 : 68,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 8 : 16,
+          ),
+          child: Row(
+            children: [
+              if (widget.showAvatar) ...[
+                StockAvatar(symbol: widget.symbol, size: avatarSize),
+                const SizedBox(width: 12),
+              ],
+              Text(
+                widget.symbol,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    // Persistent text color = day change vs previous close.
     final color = change > Decimal.zero
         ? PriceColors.up
         : change < Decimal.zero
@@ -122,13 +140,16 @@ class _PriceCellState extends ConsumerState<PriceCell>
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: widget.compact ? 8 : 16,
-            vertical: widget.compact ? 10 : 14,
+            vertical: widget.compact ? 10 : 12,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              if (widget.showAvatar) ...[
+                StockAvatar(symbol: widget.symbol, size: avatarSize),
+                const SizedBox(width: 12),
+              ],
               Expanded(
-                flex: 5,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -138,7 +159,7 @@ class _PriceCellState extends ConsumerState<PriceCell>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -157,34 +178,32 @@ class _PriceCellState extends ConsumerState<PriceCell>
                   ],
                 ),
               ),
-              Expanded(
-                flex: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      formatLtp(ltp),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
+              const SizedBox(width: 12),
+              // TradingView: price + change% stacked on the right (one column).
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatLtp(ltp),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: widget.compact ? 15 : 16,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '$arrow ${formatInrSigned(change)}  ${formatPercent(changePct)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11.5,
-                      ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '$arrow ${formatInrSigned(change)}  ${formatPercent(changePct)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),

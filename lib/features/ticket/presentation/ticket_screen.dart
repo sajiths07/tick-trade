@@ -9,6 +9,8 @@ import '../../../core/utils/decimal_utils.dart';
 import '../../../core/utils/money_format.dart';
 import '../../../services/market_feed/quote_providers.dart';
 import '../../../shared/models/enums.dart';
+import '../../../shared/navigation/app_routes.dart';
+import '../../../shared/widgets/stock_avatar.dart';
 import '../../holdings/providers/holdings_providers.dart';
 import '../../wallet/providers/wallet_providers.dart';
 import '../providers/ticket_providers.dart';
@@ -65,6 +67,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
         0;
     final stock = stockBySymbol(widget.symbol);
     final ltp = quote?.ltp;
+    final change = quote?.change;
+    final changePct = quote?.changePercent;
     final error = ticketValidationMessage(ref, widget.symbol);
     final busy = ref.watch(orderSubmitLockProvider);
     final canSubmit =
@@ -79,9 +83,17 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       projected = moneyTimesQty(ltp, qty);
     }
 
+    final dayColor = change == null
+        ? PriceColors.flat
+        : change > Decimal.zero
+        ? PriceColors.up
+        : change < Decimal.zero
+        ? PriceColors.down
+        : PriceColors.flat;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.symbol),
+        title: const Text('Order ticket'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -92,22 +104,86 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            stock?.companyName ?? widget.symbol,
-            style: Theme.of(context).textTheme.titleMedium,
+          // Tap stock name / avatar → candlestick chart.
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest
+                .withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => openChart(context, symbol: widget.symbol),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    StockAvatar(symbol: widget.symbol, size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  widget.symbol,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.show_chart,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            stock?.companyName ?? widget.symbol,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap for candlestick chart',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           Text(
             ltp == null ? '—' : formatLtp(ltp),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: quote?.lastDirection == PriceDirection.up
-                  ? PriceColors.up
-                  : quote?.lastDirection == PriceDirection.down
-                  ? PriceColors.down
-                  : null,
-              fontWeight: FontWeight.w700,
+              color: dayColor,
+              fontWeight: FontWeight.w800,
             ),
           ),
+          if (change != null && changePct != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${formatInrSigned(change)}  (${formatPercent(changePct)})',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: dayColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           Text(
             'Live LTP · updates in real time',
@@ -157,6 +233,13 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
           const SizedBox(height: 24),
           FilledButton(
             onPressed: canSubmit ? _submit : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: form.side == OrderSide.buy
+                  ? PriceColors.up
+                  : PriceColors.down,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48),
+            ),
             child: busy
                 ? const SizedBox(
                     height: 20,
@@ -181,13 +264,15 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       );
     } on AppFailure catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
       setState(() {});
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Something went wrong: $e')));
     }
   }
 }

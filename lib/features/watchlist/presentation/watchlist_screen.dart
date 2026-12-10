@@ -5,7 +5,9 @@ import '../../../shared/navigation/app_routes.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_state.dart';
+import '../../../shared/widgets/market_breadth_bar.dart';
 import '../../../shared/widgets/price_cell.dart';
+import '../../../shared/widgets/quote_board_header.dart';
 import '../data/watchlist.dart';
 import '../providers/watchlist_providers.dart';
 import 'stock_picker_sheet.dart';
@@ -43,14 +45,22 @@ class WatchlistScreen extends ConsumerWidget {
 
         return Column(
           children: [
-            _WatchlistChipBar(
+            // Dedicated full-width row for watchlist names only.
+            _WatchlistNameRow(
               lists: lists,
               selectedId: selected.id,
               onSelect: (id) =>
                   ref.read(selectedWatchlistIdProvider.notifier).state = id,
+            ),
+            // Separate actions row: count + Add stocks + manage.
+            _WatchlistActionsRow(
+              selected: selected,
               onCreate: () => showCreateWatchlistDialog(context, ref),
               onManage: () => showManageWatchlistSheet(context, ref, selected),
+              onAddStocks: () => showStockPicker(context, ref, selected),
             ),
+            if (selected.symbols.isNotEmpty)
+              MarketBreadthBar(symbols: selected.symbols),
             Expanded(
               child: selected.symbols.isEmpty
                   ? EmptyState(
@@ -68,54 +78,133 @@ class WatchlistScreen extends ConsumerWidget {
   }
 }
 
-class _WatchlistChipBar extends StatelessWidget {
-  const _WatchlistChipBar({
+/// Watchlist names on their own row — no action icons mixed in.
+class _WatchlistNameRow extends StatelessWidget {
+  const _WatchlistNameRow({
     required this.lists,
     required this.selectedId,
     required this.onSelect,
-    required this.onCreate,
-    required this.onManage,
   });
 
   final List<Watchlist> lists;
   final String selectedId;
   final ValueChanged<String> onSelect;
-  final VoidCallback onCreate;
-  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: Row(
-        children: [
-          Expanded(
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: lists.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final list = lists[index];
-                return ChoiceChip(
-                  label: Text(list.name),
-                  selected: list.id == selectedId,
-                  onSelected: (_) => onSelect(list.id),
-                );
-              },
+    final scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: scheme.surface,
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+          itemCount: lists.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 4),
+          itemBuilder: (context, index) {
+            final list = lists[index];
+            final selected = list.id == selectedId;
+            return InkWell(
+              onTap: () => onSelect(list.id),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: selected ? scheme.primary : Colors.transparent,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  list.name,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Add / manage controls on a separate row under the names.
+class _WatchlistActionsRow extends StatelessWidget {
+  const _WatchlistActionsRow({
+    required this.selected,
+    required this.onCreate,
+    required this.onManage,
+    required this.onAddStocks,
+  });
+
+  final Watchlist selected;
+  final VoidCallback onCreate;
+  final VoidCallback onManage;
+  final VoidCallback onAddStocks;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final count = selected.symbols.length;
+
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    selected.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$count ${count == 1 ? 'stock' : 'stocks'} · swipe to remove',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Manage watchlist',
-            onPressed: onManage,
-            icon: const Icon(Icons.more_horiz),
-          ),
-          IconButton(
-            tooltip: 'Create watchlist',
-            onPressed: onCreate,
-            icon: const Icon(Icons.add),
-          ),
-        ],
+            FilledButton.tonalIcon(
+              onPressed: onAddStocks,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add stocks'),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'New watchlist',
+              onPressed: onCreate,
+              icon: const Icon(Icons.playlist_add),
+            ),
+            IconButton(
+              tooltip: 'Rename or delete',
+              onPressed: onManage,
+              icon: const Icon(Icons.more_vert),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -130,21 +219,27 @@ class _WatchlistBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton.icon(
-              onPressed: () => showStockPicker(context, ref, watchlist),
-              icon: const Icon(Icons.add),
-              label: const Text('Add stocks'),
-            ),
+        const QuoteBoardHeader(
+          leading: SizedBox(width: 24),
+        ),
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(
+            alpha: 0.35,
           ),
         ),
         Expanded(
           child: ReorderableListView.builder(
             buildDefaultDragHandles: false,
             itemCount: watchlist.symbols.length,
+            proxyDecorator: (child, index, animation) {
+              return Material(
+                elevation: 2,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: child,
+              );
+            },
             onReorderItem: (oldIndex, newIndex) {
               ref
                   .read(watchlistsProvider.notifier)
@@ -178,43 +273,11 @@ class _WatchlistRow extends ConsumerWidget {
   final int index;
   final String watchlistId;
 
-  Future<void> _removeWithConfirm(BuildContext context) async {
-    final confirmed = await confirmRemoveStock(context, symbol: symbol);
-    if (!confirmed || !context.mounted) return;
-    await _removeAndOfferUndo(context);
-  }
-
-  Future<void> _removeAndOfferUndo(BuildContext context) async {
-    // Capture container BEFORE the row is disposed by the list update.
-    final container = ProviderScope.containerOf(context);
-    final messenger = ScaffoldMessenger.of(context);
-
-    await container
-        .read(watchlistsProvider.notifier)
-        .removeSymbol(watchlistId, symbol);
-
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Removed $symbol'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            container.read(watchlistsProvider.notifier).addSymbols(
-              watchlistId,
-              [symbol],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Capture before dismissible/remove disposes this row (Undo must not use ref).
     final container = ProviderScope.containerOf(context);
     final messenger = ScaffoldMessenger.of(context);
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return RepaintBoundary(
       child: Dismissible(
@@ -223,9 +286,25 @@ class _WatchlistRow extends ConsumerWidget {
         confirmDismiss: (_) => confirmRemoveStock(context, symbol: symbol),
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 16),
+          padding: const EdgeInsets.only(right: 20),
           color: Theme.of(context).colorScheme.errorContainer,
-          child: const Icon(Icons.delete_outline),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                'Remove',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.delete_outline,
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+            ],
+          ),
         ),
         onDismissed: (_) {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -253,20 +332,30 @@ class _WatchlistRow extends ConsumerWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: () => openTicket(context, symbol: symbol),
+            splashColor: Theme.of(context).colorScheme.primary.withValues(
+              alpha: 0.08,
+            ),
+            highlightColor: Theme.of(context).colorScheme.primary.withValues(
+              alpha: 0.04,
+            ),
             child: Row(
               children: [
                 ReorderableDragStartListener(
                   index: index,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.drag_handle),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: SizedBox(
+                      width: 28,
+                      child: Icon(
+                        Icons.drag_indicator,
+                        size: 18,
+                        color: muted.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ),
                 ),
-                Expanded(child: PriceCell(symbol: symbol, compact: true)),
-                IconButton(
-                  tooltip: 'Remove $symbol',
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () => _removeWithConfirm(context),
+                Expanded(
+                  child: PriceCell(symbol: symbol, compact: true),
                 ),
               ],
             ),

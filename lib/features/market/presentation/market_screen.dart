@@ -1,47 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/stocks.dart';
+import '../../../shared/models/quote_sort.dart';
+import '../../../shared/widgets/market_breadth_bar.dart';
+import '../../../shared/widgets/quote_board_header.dart';
+import '../providers/market_providers.dart';
 import 'market_row.dart';
 
-/// Live prices for all 10 seed stocks — dense trading-board layout.
-class MarketScreen extends StatelessWidget {
+/// Live prices for all seed stocks — dense trading-board layout.
+class MarketScreen extends ConsumerWidget {
   const MarketScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final symbols = ref.watch(marketSortedSymbolsProvider);
+    final field = ref.watch(marketSortFieldProvider);
+    final ascending = ref.watch(marketSortAscendingProvider);
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: Text(
-                  'SYMBOL',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: muted,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 4,
-                child: Text(
-                  'LTP / CHANGE',
-                  textAlign: TextAlign.right,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: muted,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        const MarketBreadthBar(),
+        QuoteBoardHeader(
+          // Align with avatar + symbol column in PriceCell.
+          leading: const SizedBox(width: 52),
+          activeField: field,
+          ascending: ascending,
+          onSymbolTap: () => toggleMarketSort(ref, QuoteSortField.symbol),
+          onPriceTap: () => toggleMarketSort(ref, QuoteSortField.ltp),
+          onChangeTap: () =>
+              toggleMarketSort(ref, QuoteSortField.changePercent),
         ),
         Divider(
           height: 1,
@@ -52,7 +39,7 @@ class MarketScreen extends StatelessWidget {
         ),
         Expanded(
           child: ListView.separated(
-            itemCount: kSeedSymbols.length,
+            itemCount: symbols.length,
             separatorBuilder: (context, index) => Divider(
               height: 1,
               thickness: 1,
@@ -63,7 +50,7 @@ class MarketScreen extends StatelessWidget {
               ),
             ),
             itemBuilder: (context, index) {
-              final symbol = kSeedSymbols[index];
+              final symbol = symbols[index];
               return MarketRow(key: ValueKey(symbol), symbol: symbol);
             },
           ),
