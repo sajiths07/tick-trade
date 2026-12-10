@@ -1,99 +1,94 @@
-# TickTrade
+# Tick Trade
 
-Mock trading app built with **Flutter (stable)**.  
-Implements the 4 assignment features with a local mock market-data feed — **no backend, no API keys, no extra native setup**.
+A production-style **Flutter** mock trading app with a continuous local market-data feed — **no backend, no API keys, no extra native setup**.
+
+Built for the interview assignment: Watchlists · Live Prices · Buy/Sell Ticket · Holdings.
+
+<p align="center">
+  <img src="assets/app_logo.png" alt="Tick Trade logo" width="180" />
+</p>
 
 ```bash
 flutter pub get && flutter run
 ```
 
+That is the complete setup.
+
 ---
 
-## Interactive setup (end-to-end)
+## Table of contents
 
-### 0. Prerequisites
-- Flutter **stable** channel (`flutter --version`)
-- A device/emulator (Android / Windows / Chrome)
+- [Quick start](#quick-start)
+- [What you get](#what-you-get)
+- [Stocks and wallet](#stocks-and-wallet)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Mock market feed](#mock-market-feed)
+- [Persistence](#persistence)
+- [Project structure](#project-structure)
+- [Tests](#tests)
+- [Walkthrough video](#walkthrough-video)
+- [Tech stack](#tech-stack)
+- [Known limitations](#known-limitations)
 
-### 1. Install & run
+---
+
+## Quick start
+
+### Prerequisites
+
+- Flutter **stable** (`flutter --version`)
+- A device or emulator (Android / Windows / Chrome / Edge)
+
+### Run
+
 ```bash
-git clone <your-public-repo-url>
-cd tick_trade
+git clone https://github.com/sajiths07/tick-trade.git
+cd tick-trade
 flutter pub get
 flutter run
 ```
 
-That is the full setup. Nothing else is required.
+Optional targets:
 
-### 2. First launch checklist
-| UI area | What you should see |
-|---|---|
-| App bar | Wallet **₹10,00,000.00** + **speed** (feed settings) icon |
-| **Market** tab | All **10** stocks updating live |
-| Price flash | On each tick, the row briefly flashes **green (up)** or **red (down)** |
-| Text color | Green / red / grey from day change vs previous close (▲ / ▼ / •) |
-| Bottom nav | Market · Watchlists · Holdings · Orders |
+```bash
+flutter run -d emulator-5554   # Android
+flutter run -d windows         # Desktop
+flutter run -d chrome          # Web
+```
 
-### 3. Change tick rate (stress the feed)
-1. Tap the **speed** icon in the app bar  
-2. Pick a preset:
-   - **Normal** — 1 tick/sec/stock  
-   - **Fast** — 3/sec/stock  
-   - **Stress** — 5/sec/stock (~50+/sec overall)  
-   - **Extreme** — 20/sec/stock  
-3. Watch the live **ticks/sec** counter  
-4. Confirm Market / Watchlists / Holdings stay smooth  
+Verify:
 
-Default constant: `defaultTicksPerSecondPerStock` in  
-`lib/services/market_feed/feed_config.dart`
-
-### 4. Feature walkthrough (interactive)
-
-#### Feature 1 — Watchlists
-1. Open **Watchlists**  
-2. Tap **+** → create a watchlist (name validation: non-empty, unique, max length)  
-3. Tap **Add stocks** → multi-select from the 10 names → Add  
-4. Drag with the handle to **reorder** (live price stays on the correct symbol)  
-5. Tap **X** or swipe → **confirmation dialog** → remove → **Undo** snackbar  
-6. Manage (⋯): rename / delete (delete asks for confirmation)  
-7. Tap a row → **Buy/Sell ticket** opens pre-filled  
-8. Kill the app and relaunch → watchlists & order of stocks restore  
-
-#### Feature 2 — Live Prices (Market)
-1. Stay on **Market**  
-2. Confirm each row: **symbol, company, LTP, change, change %**  
-3. Confirm **flash**:
-   - Price moves **up** → brief **green** flash  
-   - Price moves **down** → brief **red** flash  
-4. Scroll while ticks arrive → list stays smooth  
-5. Raise tick rate to **Stress/Extreme** → no freeze  
-6. Switch to another tab and back → prices are **current** (not stale)  
-
-#### Feature 3 — Buy/Sell ticket
-1. From Market / Watchlist / Holdings, tap a stock  
-2. Toggle **Buy / Sell**, enter quantity (digits only)  
-3. Watch **live LTP** and **projected order value** update with ticks  
-4. Try invalid qty (empty / 0) → inline error, submit disabled  
-5. Buy more than wallet → “Insufficient balance…”  
-6. Sell more than held → “You hold only N shares”  
-7. Place a valid Buy → confirmation (price, value, new wallet, order id)  
-8. **Done** or **View holdings**  
-9. Orders tab shows history (newest first); wallet persists after restart  
-
-#### Feature 4 — Holdings
-1. After buys, open **Holdings**  
-2. Summary card: invested, current value, total P&L (₹ and %)  
-3. Each row: qty, avg cost, LTP, value, P&L — updates live  
-4. Sort: **P&L** (default desc) / Symbol / Value; toggle asc/desc  
-5. Sell quantity to zero → row disappears  
-6. Summary always equals the sum of row values  
+```bash
+flutter analyze
+flutter test
+```
 
 ---
 
-## Stocks
+## What you get
+
+| Tab | Purpose |
+|---|---|
+| **Market** | Live board for all 10 stocks (avatar, LTP, change %, flash on tick) |
+| **Watchlists** | Multiple lists — create, rename, delete, add, reorder, remove |
+| **Holdings** | Portfolio with live P&L, sorting, aggregate summary |
+| **Orders** | Filled order history (newest first) |
+
+Also included:
+
+- Configurable feed tick rate (Normal to Extreme) from the app-bar **speed** icon
+- Buy/Sell ticket with live LTP, validation, confirmation
+- Simulated candlestick chart (tap stock name on the ticket)
+- Wallet starting at **Rs 10,00,000.00**
+- Local persistence across restarts
+
+---
+
+## Stocks and wallet
 
 | Symbol | Company | Seed previous close (INR) |
-|---|---|---|
+|---|---|---:|
 | RELIANCE | Reliance Industries | 2900.00 |
 | TCS | Tata Consultancy Services | 4100.00 |
 | INFY | Infosys | 1850.00 |
@@ -101,71 +96,142 @@ Default constant: `defaultTicksPerSecondPerStock` in
 | ICICIBANK | ICICI Bank | 1250.00 |
 | SBIN | State Bank of India | 820.00 |
 | ITC | ITC Limited | 470.00 |
-| LT | Larsen & Toubro | 3600.00 |
+| LT | Larsen and Toubro | 3600.00 |
 | BHARTIARTL | Bharti Airtel | 1600.00 |
 | AXISBANK | Axis Bank | 1180.00 |
 
-Starting wallet: **₹10,00,000.00**
+Seed data: `lib/core/constants/stocks.dart`  
+Starting wallet: `lib/core/constants/app_constants.dart`
 
 ---
 
-## Features (assignment mapping)
+## Features
 
-1. **Watchlists** — create / rename / delete, picker, drag reorder, remove + confirm + undo, live prices, persistence, ticket on tap  
-2. **Live Prices** — continuous mock feed, configurable rate, **green/red flash on up/down ticks**, smooth under stress, single source of truth  
-3. **Buy/Sell ticket** — live LTP, Decimal order value, balance/holdings validation, atomic fill, confirmation, persisted wallet & orders  
-4. **Holdings** — live P&L, sortable, aggregate summary = sum of rows, persistence  
+### 1. Watchlists
 
----
+- Create / rename / delete multiple watchlists
+- Add stocks via multi-select picker (search + live LTP)
+- Drag to reorder — `ValueKey(symbol)` keeps live bindings correct
+- Remove with confirm + Undo snackbar
+- Empty states for no lists / empty list
+- Persist lists and order across restarts
+- Tap row opens Buy/Sell ticket pre-filled
 
-## Price flash (assignment requirement)
+**Code:** `lib/features/watchlist/`
 
-As specified for Live Prices:
+### 2. Live prices (Market)
 
-- Each cell listens only to its own `quoteProvider(symbol)`  
-- On a new tick sequence, `PriceCell` runs a short (~420 ms) background flash  
-- **Up tick** → green flash  
-- **Down tick** → red flash  
-- Flash direction follows the **last tick move** (`PriceDirection`)  
-- Persistent LTP / change text color follows **day change vs previousClose** (with ▲ / ▼), so colour is not the only signal  
+- Continuous mock feed for all 10 symbols
+- Row shows avatar, symbol, company, LTP, absolute change, change %
+- Brief **green / red flash** on each up / down tick
+- Day-change colour vs previous close
+- Sortable board headers (symbol / LTP / change %)
+- Live breadth strip (advancers / decliners / ticks per sec)
+- Configurable rate; UI stays smooth under stress
+- Single feed powers Market, Watchlist, Ticket, Holdings
 
-Implementation: `lib/shared/widgets/price_cell.dart`  
-Feed (batched, app-lifetime): `lib/services/market_feed/`
+**Code:** `lib/features/market/` · `lib/services/market_feed/` · `lib/shared/widgets/price_cell.dart`
+
+### 3. Buy / Sell ticket
+
+- Opens pre-filled from Market, Watchlist, or Holdings
+- Live LTP + projected order value
+- Buy checks wallet; Sell checks shares held
+- Inline validation (empty / zero / over-balance / oversell)
+- Submit at **current LTP**; Decimal-safe money math
+- Confirmation screen; wallet + holdings + orders update atomically
+- Tap stock header opens candlestick chart; chart Buy/Sell returns to ticket
+
+**Code:** `lib/features/ticket/` · `lib/features/chart/`
+
+### 4. Holdings
+
+- Qty, avg cost, LTP, current value, P&L (INR and %)
+- Live updates as ticks arrive (per-symbol rebuilds)
+- Sort by P&L (default desc), symbol, or current value
+- Aggregate summary equals sum of rows at any moment
+- Sell-to-zero removes the holding
+- Persist across restarts
+
+**Code:** `lib/features/holdings/`
 
 ---
 
 ## Architecture
 
-Feature-first; dependencies point inward:
-
-`presentation → providers → domain → data`
-
-- Widgets never touch storage or do money math  
-- Domain is plain Dart (unit-tested, no Flutter imports)  
-- Cross-feature access via providers / shared / services only  
-- Mock feed in `services/market_feed/` — used by Market, Watchlist, Ticket, Holdings  
+Feature-first layout. Dependencies point **inward**:
 
 ```
-lib/
-├── main.dart / app.dart
-├── core/                 # constants, theme, decimal utils, failures
-├── shared/               # models, PriceCell (with flash), empty/error/loading
-├── services/market_feed/ # MarketFeed + quote providers (single price source)
-└── features/
-    ├── market/ watchlist/ ticket/ holdings/ orders/ wallet/ debug/ shell/
+presentation → providers → domain → data
 ```
+
+| Layer | Responsibility |
+|---|---|
+| **Presentation** | Screens / rows / dialogs only |
+| **Providers** | Riverpod wiring, no business rules |
+| **Domain** | Pure Dart — validators, P&L, order executor |
+| **Data** | Repository interfaces + SharedPreferences impls |
+| **Services** | App-lifetime mock MarketFeed |
+
+Widgets never touch storage or invent money math.  
+Cross-feature navigation goes through `lib/shared/navigation/`.
 
 ---
 
-## Key design decisions
+## Mock market feed
 
-| Topic | Choice |
+| Behaviour | Detail |
 |---|---|
-| State | `flutter_riverpod` (no codegen), per-symbol `family` + `select` |
-| Money | `decimal` everywhere; persist as strings; `intl` `en_IN` + ₹ |
-| Feed | Random walk + mean reversion; buffer; flush ~50 ms; live tick-rate presets |
-| Flash | Per-cell `AnimationController`; green up / red down on tick |
-| Persistence | `shared_preferences` + JSON behind repository interfaces; corrupt → defaults |
+| Model | Random walk + mean reversion around previous close |
+| Batching | Ticks buffered; flushed about every 50 ms |
+| Consumers | Per-symbol `quoteProvider` + `select` for minimal rebuilds |
+| Rate | App-bar presets: 1 / 3 / 5 / 20 ticks per sec per stock |
+| Flash | `PriceCell` ~420 ms green (up) / red (down) on new sequence |
+
+Config: `lib/services/market_feed/feed_config.dart`
+
+---
+
+## Persistence
+
+| Data | Store |
+|---|---|
+| Watchlists + symbol order | SharedPreferences (JSON) |
+| Wallet balance | SharedPreferences |
+| Holdings | SharedPreferences |
+| Orders | SharedPreferences |
+
+Corrupt or missing payloads fall back to safe defaults (seeded wallet + default watchlist).
+
+---
+
+## Project structure
+
+```
+lib/
+├── main.dart
+├── app.dart                      # Shell, tabs, wallet app bar
+├── core/
+│   ├── constants/                # Stocks, wallet seed
+│   ├── theme/                    # Light/dark + price colours
+│   ├── utils/                    # Decimal + INR formatting
+│   └── errors/
+├── shared/
+│   ├── models/                   # Quote, Stock, enums
+│   ├── widgets/                  # PriceCell, avatar, board header
+│   └── navigation/               # openTicket / openChart
+├── services/market_feed/         # MarketFeed + quote providers
+└── features/
+    ├── market/                   # Live board + sort
+    ├── watchlist/                # Multi-list CRUD
+    ├── ticket/                   # Buy/Sell + confirmation
+    ├── chart/                    # Simulated candles
+    ├── holdings/                 # Portfolio + P&L
+    ├── orders/                   # Order history
+    ├── wallet/
+    ├── debug/                    # Feed settings sheet
+    └── shell/
+```
 
 ---
 
@@ -176,38 +242,67 @@ flutter test
 flutter analyze
 ```
 
-Covers decimal math, feed batching / rate change, watchlist persistence + widgets, order validators / executor, holdings P&L summary, ticket inline errors.
+Covered areas:
+
+- Decimal / money helpers
+- Market feed batching and tick-rate changes
+- Watchlist repository + widget flows
+- Order validators + executor (buy / sell / oversell / balance)
+- Holdings P&L summary
+- Ticket inline validation
+- Candle history stability (live candle only updates on tick)
 
 ---
 
-## Walkthrough video script (Loom / screen recording)
+## Walkthrough video
 
-Record this checklist for submission:
+Record a short Loom / screen recording for submission. Suggested checklist:
 
-1. **Launch** — wallet ₹10,00,000.00; Market ticking  
-2. **Flash** — point out green flash on up ticks and red flash on down ticks  
-3. **Stress feed** — speed icon → Stress/Extreme; scroll remains smooth; leave & return → prices current  
-4. **Watchlist** — create, rename, add, reorder, remove with confirm + Undo, empty state; restart → restored  
-5. **Same stock, two lists** — identical live prices  
-6. **Buy ticket** — live LTP/value; over-balance error; successful buy → confirmation  
-7. **Sell** — oversell error; sell-to-zero removes holding  
-8. **Holdings** — live P&L, sort controls, summary = row sum  
-9. **Orders** — newest first  
-10. **Cold restart** — wallet, holdings, orders, watchlists persist  
+1. Market live ticks + green/red flash
+2. Feed settings to Stress — scroll stays smooth
+3. Watchlist create / add / reorder / remove / persist
+4. Buy ticket — validation — successful fill
+5. Holdings live P&L + sort
+6. Sell (including oversell blocked)
+7. Orders history
+8. Cold restart — wallet / holdings / watchlists restored
+
+**Assets in repo**
+
+| File | Use |
+|---|---|
+| [submission/TickTrade_Full_UI_Walkthrough.mp4](submission/TickTrade_Full_UI_Walkthrough.mp4) | Market + Watchlists oriented capture |
+| [submission/TickTrade_Trade_Holdings_Orders.mp4](submission/TickTrade_Trade_Holdings_Orders.mp4) | Buy / Holdings / Sell / Orders oriented capture |
+| [submission/FULL_UI_VOICE_SCRIPT.txt](submission/FULL_UI_VOICE_SCRIPT.txt) | Narration for full UI |
+| [submission/TRADE_HOLDINGS_ORDERS_VOICE_SCRIPT.txt](submission/TRADE_HOLDINGS_ORDERS_VOICE_SCRIPT.txt) | Narration for trade flow |
+| [submission/WALKTHROUGH_SCRIPT.md](submission/WALKTHROUGH_SCRIPT.md) | Detailed Loom outline |
+
+Upload the final video to Loom / Drive and attach the link with this public repo.
+
+---
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| UI | Flutter (stable), Material 3 |
+| State | flutter_riverpod (no codegen) |
+| Money | decimal + intl (en_IN) |
+| Identity | uuid |
+| Storage | shared_preferences |
+| Icons | flutter_launcher_icons from assets/app_logo.png |
 
 ---
 
 ## Known limitations
 
-- Mock feed only (not a real exchange)  
-- Market orders only  
-- Local device persistence only  
-- Extreme tick rate is for UI stress testing  
+- Mock feed only — not a real exchange
+- Market orders only (no limits / stops)
+- Device-local persistence only
+- Extreme tick rate is for UI stress testing
 
 ---
 
-## Commit history
+## License
 
-Conventional commits covering setup → models/utils → feed → persistence → shell → market → watchlist → trading domain → ticket → holdings → orders → UI/flash/README polish.
-#   t i c k - t r a d e  
- 
+Assignment / portfolio use. No warranty.

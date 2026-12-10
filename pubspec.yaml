@@ -1,5 +1,5 @@
 name: tick_trade
-description: TickTrade — a production-quality mock trading app with live prices.
+description: Tick Trade — a production-quality mock trading app with live prices.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -22,6 +22,26 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/app_logo.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/app_logo.png
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: assets/app_logo.png
+  adaptive_icon_foreground_inset: 16
+  web:
+    generate: true
+    image_path: assets/app_logo.png
+    background_color: "#000000"
+    theme_color: "#00C853"
+  windows:
+    generate: true
+    image_path: assets/app_logo.png
+    icon_size: 256

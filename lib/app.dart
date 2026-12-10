@@ -23,7 +23,7 @@ class TickTradeApp extends ConsumerWidget {
     ref.watch(marketFeedProvider);
 
     return MaterialApp(
-      title: 'TickTrade',
+      title: 'Tick Trade',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

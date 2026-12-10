@@ -1,11 +1,11 @@
 {
-    "name": "tick_trade",
-    "short_name": "tick_trade",
+    "name": "Tick Trade",
+    "short_name": "Tick Trade",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#000000",
+    "theme_color": "#00C853",
+    "description": "Tick Trade — mock trading app with live prices.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
