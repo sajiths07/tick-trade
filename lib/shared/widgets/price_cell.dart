@@ -6,12 +6,14 @@ import '../../core/constants/stocks.dart';
 import '../../core/theme/price_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../services/market_feed/quote_providers.dart';
+import '../models/enums.dart';
 
-/// Dense Upstox-style quote row: symbol + company | change | LTP.
+/// Dense quote row: symbol + company | LTP + change.
 ///
-/// Colors follow day change vs previous close (not last-tick flash).
-/// No full-row background highlight.
-class PriceCell extends ConsumerWidget {
+/// Day-change (vs previous close) drives text color / arrows.
+/// Each new tick flashes a brief green (up) or red (down) background
+/// based on [Quote.lastDirection], as required by the live-prices feature.
+class PriceCell extends ConsumerStatefulWidget {
   const PriceCell({
     super.key,
     required this.symbol,
@@ -24,19 +26,68 @@ class PriceCell extends ConsumerWidget {
   final bool showCompanyName;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ltp = ref.watch(quoteProvider(symbol).select((q) => q?.ltp));
-    final change = ref.watch(quoteProvider(symbol).select((q) => q?.change));
-    final changePct = ref.watch(
-      quoteProvider(symbol).select((q) => q?.changePercent),
+  ConsumerState<PriceCell> createState() => _PriceCellState();
+}
+
+class _PriceCellState extends ConsumerState<PriceCell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flash;
+  Animation<Color?> _bg = const AlwaysStoppedAnimation<Color?>(null);
+  int? _lastSequence;
+
+  @override
+  void initState() {
+    super.initState();
+    _flash = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
     );
-    final company = stockBySymbol(symbol)?.companyName ?? symbol;
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  void _triggerFlash(PriceDirection direction) {
+    if (direction == PriceDirection.none) return;
+    final flashColor = direction == PriceDirection.up
+        ? PriceColors.up.withValues(alpha: 0.22)
+        : PriceColors.down.withValues(alpha: 0.22);
+    _bg = ColorTween(begin: flashColor, end: Colors.transparent).animate(
+      CurvedAnimation(parent: _flash, curve: Curves.easeOut),
+    );
+    _flash.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(quoteProvider(widget.symbol), (prev, next) {
+      final sequence = next?.sequence;
+      final direction = next?.lastDirection ?? PriceDirection.none;
+      if (sequence == null || sequence == _lastSequence) return;
+      _lastSequence = sequence;
+      _triggerFlash(direction);
+    });
+
+    final ltp = ref.watch(
+      quoteProvider(widget.symbol).select((q) => q?.ltp),
+    );
+    final change = ref.watch(
+      quoteProvider(widget.symbol).select((q) => q?.change),
+    );
+    final changePct = ref.watch(
+      quoteProvider(widget.symbol).select((q) => q?.changePercent),
+    );
+    final company =
+        stockBySymbol(widget.symbol)?.companyName ?? widget.symbol;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
 
     if (ltp == null || change == null || changePct == null) {
       return SizedBox(
-        height: compact ? 56 : 64,
+        height: widget.compact ? 56 : 64,
         child: const Align(
           alignment: Alignment.centerLeft,
           child: Text('—'),
@@ -44,6 +95,7 @@ class PriceCell extends ConsumerWidget {
       );
     }
 
+    // Persistent text color = day change vs previous close.
     final color = change > Decimal.zero
         ? PriceColors.up
         : change < Decimal.zero
@@ -57,76 +109,85 @@ class PriceCell extends ConsumerWidget {
 
     return Semantics(
       label:
-          '$symbol last price ${formatLtp(ltp)}, '
+          '${widget.symbol} last price ${formatLtp(ltp)}, '
           'change ${formatInrSigned(change)} (${formatPercent(changePct)})',
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 16,
-          vertical: compact ? 10 : 14,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              flex: 5,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    symbol,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                  if (showCompanyName) ...[
-                    const SizedBox(height: 3),
+      child: AnimatedBuilder(
+        animation: _flash,
+        builder: (context, child) {
+          return ColoredBox(
+            color: _bg.value ?? Colors.transparent,
+            child: child,
+          );
+        },
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 8 : 16,
+            vertical: widget.compact ? 10 : 14,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      company,
+                      widget.symbol,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    if (widget.showCompanyName) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        company,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatLtp(ltp),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$arrow ${formatInrSigned(change)}  ${formatPercent(changePct)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: muted,
+                        color: color,
+                        fontWeight: FontWeight.w500,
                         fontSize: 11.5,
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formatLtp(ltp),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '$arrow ${formatInrSigned(change)}  ${formatPercent(changePct)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
